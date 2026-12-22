@@ -1,0 +1,24 @@
+[package]
+name = "hfsbridge"
+edition = "2021"
+version = "0.1.1"
+description = "Read and write Mac drives (HFS+) in Windows"
+license-file = "LICENSE"
+
+[[bin]]
+name = "hfsbridge"
+path = "src/main.rs"
+
+[[bin]]
+name = "hfsbridge-tray"
+path = "src/tray.rs"
+test = false
+
+[dependencies]
+unicode-normalization = "0.1"
+
+[build-dependencies]
+cc = "1"
+
+[profile.release]
+overflow-checks = true
