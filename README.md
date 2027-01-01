@@ -32,7 +32,7 @@ You need Windows 10 or 11 on a 64-bit Intel or AMD PC.
 
 Windows may warn about an unknown publisher, because the program is not signed.
 
-The first time you connect a drive, HFSBridge checks it and stores a safety copy of its file lists on the PC, not of the files themselves. For a 1 TB drive that takes about 600 MB. If a drive does not pass the check, it opens read-only.
+HFSBridge checks the drive in memory before allowing writes. If the check fails, the drive opens read-only.
 
 ## Use
 

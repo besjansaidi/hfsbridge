@@ -30,6 +30,7 @@ try:
     for folder, _, files in os.walk(l + ':\\'):
         for f in files[:3]: open(os.path.join(folder, f), 'rb').read(5000)
     assert ask('eject', l)[0]; wait('off')
+    assert not any(p.is_file() for p in (data / 'volumes').rglob('*')), 'First mount left files on the PC'
     assert digest() == before, 'Looking at the volume changed it'; print('unchanged after looking at it')
     ask('open', l); l = wait('write')[0]; assert takes(l)
     assert ask('readonly', l)[0]; l = wait('read')[0]; assert not takes(l)

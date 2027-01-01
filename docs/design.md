@@ -26,10 +26,10 @@ The Windows service `HFSBridge` looks for Mac drives every 2 seconds and starts 
 | names.rs | Comparing names, characters that Windows does not allow |
 | storage.rs | Reading and writing sectors |
 
-The process for a volume is `hfsbridge.exe serve` with one of four tasks:
+The process for a volume is `hfsbridge.exe serve` with one of three tasks:
 
-- **enroll:** a volume that is new to this PC. Checks all of its metadata and stores a copy of it.
-- **write** or **read:** shows the volume.
+- **write:** checks the volume in memory before opening it for writing.
+- **read:** opens the volume read-only, including when the write check fails.
 - **recover:** finishes an interrupted save.
 
 It gets the opened disk as its standard input, and reports on its standard output.
@@ -38,8 +38,6 @@ What the service knows about a volume is in `data\volumes\<volume id>-<size>` be
 
 | File | Meaning |
 | --- | --- |
-| metadata.bin | Copy of the metadata from before the first change |
-| write.on | The check has passed |
 | read.only | Someone has made this drive read-only |
 | pending.bin | A save that may not be finished |
 
@@ -51,7 +49,7 @@ Blocks in use are never overwritten with new file contents.
 
 1. File contents go to free blocks and are read back. Large files go there while a program is still writing them. Nothing on the volume refers to these blocks yet.
 2. The new metadata is worked out in memory and laid over the volume, and the result is read as a complete volume. It must hold exactly the files the session has. A mistake in the program shows here, before it can do damage.
-3. The old and the new metadata are stored on the PC, in pending.bin.
+3. For each changed metadata page, HFSBridge stores the old and new contents in pending.bin on the PC.
 4. The new metadata goes into the journal on the drive, then the journal is marked as valid.
 5. The volume header is written, then the other metadata. The journal is marked as empty and pending.bin is removed.
 

@@ -350,8 +350,6 @@ fn set_aside(path: &Path, reason: &str) -> Result<()> {
         .as_nanos();
     settle(path, &path.with_file_name(format!("{reason}-{stamp}.bin")))
 }
-/// The journal is written only after preparing.bin became pending.bin. A leftover
-/// preparing.bin therefore never belongs to a change on the disk.
 /// Whether a file's record is the same as before, or got more blocks at its end.
 fn continues(old: &[u8], new: &[u8]) -> bool {
     if old == new {
@@ -374,68 +372,8 @@ fn continues(old: &[u8], new: &[u8]) -> bool {
         && b[last].0 == a[last].0
         && b[last].1 >= a[last].1
 }
-/// Keep a copy of headers and trees from before the first write. The journal is
-/// left out, it is empty. Format: "HFSMETA1", then position, length, bytes.
-pub fn copy_metadata(d: &Disk, dir: &Path) -> Result<()> {
-    let l = Layout::parse(d, &read(d, 1024, 512)?)?;
-    let mut spans = vec![(1024, 1536), (d.size - 1024, d.size - 512)];
-    spans.push((l.descriptor, l.descriptor + 512));
-    spans.push((l.journal.0, l.journal.0 + 512));
-    spans.extend(l.metadata.iter().flatten().copied());
-    let size: u64 = spans.iter().map(|s| s.1 - s.0).sum();
-    // This runs without a question, so it must not fill up the PC.
-    if free_space(dir)? < size + (1 << 30) {
-        return Err(Error::other(NO_SPACE));
-    }
-    let partial = dir.join("metadata.partial");
-    store_metadata(d, &partial, &spans).inspect_err(|_| {
-        let _ = fs::remove_file(&partial);
-    })?;
-    fs::rename(&partial, dir.join("metadata.bin"))
-}
-const NO_SPACE: &str = "Writing needs more free space on this PC";
-fn free_space(dir: &Path) -> Result<u64> {
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn GetDiskFreeSpaceExW(d: *const u16, own: *mut u64, all: *mut u64, free: *mut u64) -> i32;
-    }
-    let (mut free, none) = (0, std::ptr::null_mut());
-    let name = crate::service::wide(&dir.display().to_string());
-    if unsafe { GetDiskFreeSpaceExW(name.as_ptr(), &mut free, none, none) } == 0 {
-        return Err(Error::last_os_error());
-    }
-    Ok(free)
-}
-fn store_metadata(d: &Disk, partial: &Path, spans: &[(u64, u64)]) -> Result<()> {
-    let mut out = std::io::BufWriter::with_capacity(1 << 20, fs::File::create(partial)?);
-    out.write_all(b"HFSMETA1")?;
-    let mut sums = Vec::new();
-    for pass in 0..2 {
-        for (i, &(from, to)) in spans.iter().enumerate() {
-            use std::hash::Hasher;
-            let mut hash = std::hash::DefaultHasher::new();
-            if pass == 0 {
-                out.write_all(&from.to_le_bytes())?;
-                out.write_all(&(to - from).to_le_bytes())?;
-            }
-            let mut at = from;
-            while at < to {
-                let part = read(d, at, (to - at).min(1 << 20) as usize)?;
-                hash.write(&part);
-                if pass == 0 {
-                    out.write_all(&part)?;
-                }
-                at += part.len() as u64;
-            }
-            if pass == 0 {
-                sums.push(hash.finish());
-            } else {
-                check(sums[i] == hash.finish())?;
-            }
-        }
-    }
-    out.into_inner().map_err(|e| e.into_error())?.sync_all()
-}
+/// The journal is written only after preparing.bin became pending.bin. A leftover
+/// preparing.bin therefore never belongs to a change on the disk.
 pub fn discard_unfinished(dir: &Path) -> Result<()> {
     let partial = dir.join("preparing.bin");
     if partial.exists() {

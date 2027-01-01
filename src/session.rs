@@ -1355,11 +1355,6 @@ pub fn serve(args: &[String]) -> Result<()> {
             crate::show(volume);
             mount(&label)
         }
-        Mode::Enroll => {
-            check(!vault.join("pending.bin").exists())?;
-            Session::open(disk.clone(), vault)?;
-            crate::direct::copy_metadata(&disk, vault)
-        }
         Mode::Recover => Session::resolve(disk, vault),
         Mode::Write => {
             check(!vault.join("pending.bin").exists())?;

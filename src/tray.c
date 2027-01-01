@@ -42,7 +42,6 @@ static const WCHAR *translate(const WCHAR *s){
         {L"Writing needs a drive with 512-byte sectors",L"Schreiben geht nur auf Laufwerken mit 512-Byte-Sektoren."},
         {L"The drive was not ejected on the Mac. Connect it there once and eject it",L"Das Laufwerk wurde am Mac nicht ausgeworfen. Bitte dort einmal anschließen und auswerfen."},
         {L"Writing needs a journal. Turn it on in Disk Utility on a Mac",L"Zum Schreiben braucht das Laufwerk ein Journal. Das lässt sich am Mac im Festplattendienstprogramm einschalten."},
-        {L"Writing needs more free space on this PC",L"Zum Schreiben braucht dieser PC mehr freien Speicherplatz."},
         {L"Another program has written to this drive. Connect it to a Mac once and eject it there",L"Ein anderes Programm hat auf dieses Laufwerk geschrieben. Bitte einmal am Mac anschließen und dort auswerfen."},
         {L"This drive has never been opened on a Mac. Connect it there once",L"Dieses Laufwerk wurde noch nie an einem Mac geöffnet. Bitte dort einmal anschließen."},
         {L"The journal of this drive is damaged. Repair the drive on a Mac first",L"Das Journal des Laufwerks ist beschädigt. Bitte das Laufwerk zuerst an einem Mac reparieren (Festplattendienstprogramm)."},

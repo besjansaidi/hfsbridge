@@ -110,8 +110,6 @@ impl Source {
 pub enum Mode {
     Read,
     Write,
-    /// Check that writing is supported and store a copy of the metadata.
-    Enroll,
     Recover,
 }
 impl Mode {
@@ -119,7 +117,6 @@ impl Mode {
         Some(match s {
             "read" => Self::Read,
             "write" => Self::Write,
-            "enroll" => Self::Enroll,
             "recover" => Self::Recover,
             _ => return None,
         })
@@ -128,7 +125,6 @@ impl Mode {
         match self {
             Self::Read => "read",
             Self::Write => "write",
-            Self::Enroll => "enroll",
             Self::Recover => "recover",
         }
     }
@@ -213,13 +209,11 @@ impl Mount {
     fn wanted(&self) -> Mode {
         if self.unfinished() {
             Mode::Recover
-        } else if !self.enabled() {
-            Mode::Read
-        } else if self.has("write.on") {
+        } else if self.enabled() {
+            // The writer validates the volume before making it available.
             Mode::Write
         } else {
-            // Not seen before. Checked first, and read-only if that fails.
-            Mode::Enroll
+            Mode::Read
         }
     }
     fn state(&self) -> &'static str {
@@ -625,23 +619,11 @@ impl Service {
                             m.pause = Some(Instant::now() + Duration::from_secs(2));
                             Some(m.wanted())
                         }
-                        (Mode::Enroll, true) => {
-                            let marked = m.vault.as_ref().map(|v| {
-                                File::create(v.join("write.on")).and_then(|f| f.sync_all())
-                            });
-                            if !matches!(marked, Some(Ok(()))) {
-                                m.note = "Could not store the setting".into();
-                                Some(Mode::Read)
-                            } else {
-                                m.note.clear();
-                                Some(m.wanted())
-                            }
-                        }
                         (Mode::Recover, true) => {
                             m.note.clear();
                             Some(m.wanted())
                         }
-                        (Mode::Enroll | Mode::Recover, false) => Some(Mode::Read),
+                        (Mode::Recover, false) => Some(Mode::Read),
                         // Writing broke off, for example at a bad cable. Settle what
                         // was begun and try again, but not for ever.
                         (Mode::Write, false) if m.attempts < 2 && report.ready => {
